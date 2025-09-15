@@ -1,0 +1,70 @@
+version: "3.9"
+
+services:
+  rabbitmqha1:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmqha1
+    container_name: rabbitmqha1
+    environment:
+      RABBITMQ_ERLANG_COOKIE: "mysecretcookie"
+      RABBITMQ_NODENAME: "rabbit@rabbitmqha1"
+    volumes:
+      - rabbitmqha1_data:/var/lib/rabbitmq
+    networks:
+      - rmq_net
+
+  rabbitmqha2:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmqha2
+    container_name: rabbitmqha2
+    environment:
+      RABBITMQ_ERLANG_COOKIE: "mysecretcookie"
+      RABBITMQ_NODENAME: "rabbit@rabbitmqha2"
+    volumes:
+      - rabbitmqha2_data:/var/lib/rabbitmq
+    depends_on:
+      - rabbitmqha1
+    networks:
+      - rmq_net
+
+  rabbitmqha3:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmqha3
+    container_name: rabbitmqha3
+    environment:
+      RABBITMQ_ERLANG_COOKIE: "mysecretcookie"
+      RABBITMQ_NODENAME: "rabbit@rabbitmqha3"
+    volumes:
+      - rabbitmqha3_data:/var/lib/rabbitmq
+    depends_on:
+      - rabbitmqha1
+    networks:
+      - rmq_net
+
+  nginx-lb:
+    image: nginx:latest
+    hostname: rmq-lb
+    container_name: rmq-nginx
+    ports:
+      - "5672:5672"   # Expose RabbitMQ AMQP via LB
+      - "15672:15672" # Expose management UI via LB
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - rabbitmqha1
+      - rabbitmqha2
+      - rabbitmqha3
+    networks:
+      - rmq_net
+      - jiva7_rel_default
+
+networks:
+  rmq_net:
+    driver: bridge
+  jiva7_rel_default:
+    external: true
+
+volumes:
+  rabbitmqha1_data:
+  rabbitmqha2_data:
+  rabbitmqha3_data:
